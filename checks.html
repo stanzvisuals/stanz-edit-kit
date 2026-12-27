@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stanz Visuals · Edit Kit checks</title>
+<link rel="stylesheet" href="studio.css">
+<style>
+main{max-width:750px;margin:6vh auto;padding:26px}
+li{padding:9px 0;color:#b1eedc} li.failed{color:#ff9478}
+a{color:#ffa587}
+</style>
+<main class="panel">
+  <h1>Stanz Visuals / Edit Kit checks</h1>
+  <p id="status">Running…</p><ol></ol>
+  <a href="index.html">Open the editor</a>
+</main>
+<script src="organise.js"></script>
+<script src="formats.js"></script>
+<script src="scenes.js"></script>
+<script src="motion.js"></script>
+<script>
+'use strict';
+const list=document.querySelector('ol');
+let failures=0;
+async function check(name,test) {
+  const li=document.createElement('li');
+  try{if(!await test())throw Error('unexpected result');li.textContent='Pass · '+name;}
+  catch(e){failures++;li.className='failed';li.textContent='Failed · '+name+' · '+e.message;}
+  list.append(li);
+}
+function ctx(color) {
+  const c=document.createElement('canvas');c.width=192;c.height=108;
+  const d=c.getContext('2d',{willReadFrequently:true});
+  if(color){d.fillStyle=color;d.fillRect(0,0,192,108);}
+  return d;
+}
+function rgb(d) {return [...d.getImageData(0,0,1,1).data].join(',');}
+const stub=p=>({name:p.split('/').at(-1),webkitRelativePath:p,size:123});
+(async()=>{
+  await check('Footage, drone, proxy, audio and sidecar bins',()=>{
+    const inputs=['Shoot/Cam A/t.mov','Shoot/DJI_003.mp4','Shoot/t_proxy.mov','Shoot/mix.wav','Shoot/c.xmp'];
+    const bins=Ingest.plan(inputs.map(stub)).map(r=>r.bin);
+    return ['01 Footage/Camera A','01 Footage/Drone','01 Footage/Proxies','02 Audio','06 Sidecars'].every(b=>bins.includes(b));
+  });
+  await check('No case-insensitive filename collisions when flattening',()=>{
+    const r=Ingest.plan(['s/1/Clip.mp4','s/2/clip.MP4','s/3/Clip_2.mp4'].map(stub),false);
+    return new Set(r.map(x=>x.target.toLowerCase())).size===3 && r.filter(x=>x.renamed).length===2;
+  });
+  await check('Root camera hints and nested paths',()=>Ingest.plan([stub('CAM B/card1/a.mov')])[0].target==='01 Footage/Camera B/card1/a.mov');
+  await check('Safe CSV quoting for a formula-like filename',async()=>{
+    const csv=await Ingest.report(Ingest.plan([stub('=name,"a".mov')])).text();
+    return csv.includes("\"'=name,\"\"a\"\".mov\"");
+  });
+  await check('All transition endpoints match the two inputs',()=>{
+    const a=ctx('red'),b=ctx('blue'),d=ctx();
+    return Motion.transitions.every((_,i)=>{
+      Motion.transition(d,a.canvas,b.canvas,0,i,.88);
+      if(rgb(a)!==rgb(d))return false;
+      Motion.transition(d,a.canvas,b.canvas,1,i,.88);
+      return rgb(b)===rgb(d);
+    });
+  });
+  await check('All overlays fade in and out to transparent alpha',()=>{
+    return Motion.overlays.every((_,i)=>{
+      const maximum=t=>{
+        const d=ctx();Motion.overlay(d,t,i,1,Motion.palette[i],51);
+        const p=d.getImageData(0,0,192,108).data;
+        let max=0;for(let j=3;j<p.length;j+=4)max=Math.max(max,p[j]);
+        return max;
+      };
+      return !maximum(0)&&maximum(.45)>0&&!maximum(1);
+    });
+  });
+  await check('QuickTime header, sample length and ARGB order',async()=>{
+    const d=ctx('red'),frame=Formats.animationFrame(d);
+    const sample=new Uint8Array(await frame.arrayBuffer());
+    const movie=Formats.movie([frame],192,108,25);
+    return new DataView(sample.buffer).getUint32(0)===frame.size &&
+      sample.slice(8,12).join(',')==='255,255,0,0' &&
+      (await movie.slice(4,8).text())==='ftyp' && (await movie.slice(24,28).text())==='mdat';
+  });
+  await check('ZIP header, CRC and central directory',async()=>{
+    const z=new Formats.Zip();await z.add('test.txt',new Blob(['123456789']));
+    const v=new DataView(await z.finish().arrayBuffer());
+    return v.getUint32(0,true)===0x04034b50 && v.getUint32(14,true)===0xcbf43926 &&
+      v.getUint32(v.byteLength-22,true)===0x06054b50;
+  });
+  document.getElementById('status').textContent=(list.children.length-failures)+' of '+list.children.length+' checks passed.';
+})();
+</script>
+</html>

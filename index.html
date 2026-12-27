@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Stanz Visuals · Edit Kit</title>
+<link rel="stylesheet" href="studio.css">
+<script defer src="formats.js"></script><script defer src="organise.js"></script>
+<script defer src="scenes.js"></script><script defer src="motion.js"></script>
+<script defer src="studio.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h20"/></symbol>
+<symbol id="i-cut" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM15 4 9 20M3 4l8 9M21 20l-8-9"/></symbol>
+<symbol id="i-fx" viewBox="0 0 24 24"><path d="M9 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM18 1v7m-3.5-3.5h7M20 16v5m-2.5-2.5h5"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-5-5M21 16H4l5 5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3 21 12 5 21Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7M2 20h20"/></symbol>
+</svg>
+<header><div class="wrap top">
+  <div class="brand"><svg viewBox="0 0 44 36" fill="currentColor"><path d="M10 1h33l-6 9H15L3 28H0V16zM34 35H1l6-9h22L41 8h3v12zM16 14h15l-5 8H11z"/></svg>Stanz Visuals <span>Edit Kit</span></div>
+  <div class="top-actions"><span class="local"><i></i>Local only</span><button id="help" class="quiet"><svg class="icon"><use href="#i-book"/></svg>Quick guide</button></div>
+</div></header>
+<main class="wrap" id="work">
+<nav aria-label="Tools">
+  <button data-tool="org"><svg class="icon"><use href="#i-folder"/></svg><span>Organise</span></button>
+  <button data-tool="cut" aria-pressed="true"><svg class="icon"><use href="#i-cut"/></svg><span>Transitions</span></button>
+  <button data-tool="fx"><svg class="icon"><use href="#i-fx"/></svg><span>Overlays</span></button>
+</nav>
+<section id="editor" class="workspace">
+<div class="left">
+  <div class="monitor panel">
+    <div class="line monitor-head"><span class="tag"><b></b>Preview</span><span id="frameInfo" class="mono"></span></div>
+    <div id="stage"><canvas id="viewer" width="960" height="540" aria-label="Motion preview"></canvas></div>
+    <div class="transport">
+      <button id="play" class="flat" aria-label="Play"><svg class="icon"><use href="#i-play"/></svg></button>
+      <span class="mono" id="tc">00:00:00</span>
+      <input id="scrub" type="range" min="0" max="1000" value="440" aria-label="Preview playhead">
+      <span class="mono" id="end"></span>
+      <button id="loop" class="flat" aria-label="Loop playback" title="Loop playback" aria-pressed="true"><svg class="icon"><use href="#i-reset"/></svg></button>
+    </div>
+  </div>
+  <section class="inputs" id="sources">
+    <div class="line"><h2>Source clips</h2><button class="link" id="demo">Restore demos</button></div>
+    <div class="pair">
+      <button data-clip="0" class="clip"><canvas width="128" height="84"></canvas><span><small>Clip A · tail</small><strong></strong></span><span class="plus">+</span></button>
+      <button id="swap" aria-label="Swap clips" title="Swap clips" class="flat"><svg class="icon"><use href="#i-swap"/></svg></button>
+      <button data-clip="1" class="clip"><canvas width="128" height="84"></canvas><span><small>Clip B · head</small><strong></strong></span><span class="plus">+</span></button>
+    </div>
+    <p class="hint">Click or drop a video or still onto each slot. Only the overlap is rendered, without audio.</p>
+  </section>
+  <section class="inputs" id="backdrops" hidden>
+    <div class="line"><h2>Preview background</h2><small>Excluded from export</small></div>
+    <div class="backs"><button data-bg="grid" aria-pressed="true">Checkerboard</button><button data-bg="dark">Black</button><button data-bg="scene">Night bridge</button><button id="ownBg">+ Still</button></div>
+    <p class="hint" id="bgInfo">Export keeps transparency. Layer the effect above your footage in Premiere.</p>
+  </section>
+</div>
+<aside class="panel controls">
+  <div class="line"><h1 id="heading">Transition presets</h1><button class="flat" id="reset" title="Reset settings" aria-label="Reset settings"><svg class="icon"><use href="#i-reset"/></svg></button></div>
+  <div id="presets"></div>
+  <div id="tint" hidden><div class="line"><label for="colour">Tint</label><div id="swatches"></div><input id="colour" type="color" title="Custom colour" value="#6dcfff"></div></div>
+  <div class="line rangehead"><label for="power">Intensity</label><output for="power" id="powerOut"></output></div>
+  <input id="power" type="range" min="1" max="100" value="88">
+  <div class="line rangehead"><label for="length">Duration</label><output for="length" id="lengthOut"></output></div>
+  <input id="length" type="range" min="6" max="60" value="25">
+  <div class="divide"></div>
+  <div class="output">
+    <label>Frame size<select id="size"><option value="1920x1080">1920 × 1080</option><option value="1080x1920">1080 × 1920</option><option value="1280x720">1280 × 720</option><option value="720x1280">720 × 1280</option><option value="1080x1080">1080 × 1080</option></select></label>
+    <label>Frame rate<select id="fps"><option>24</option><option selected>25</option><option>30</option></select></label>
+  </div>
+  <label>Format<select id="format"><option value="mov">QuickTime Animation · MOV</option><option value="zip">PNG sequence · ZIP</option></select></label>
+  <button class="primary" id="render"><svg class="icon"><use href="#i-save"/></svg><span>Export transition</span></button>
+  <div class="note" id="renderNote"></div>
+</aside>
+</section>
+
+<section id="org" hidden>
+  <div class="panel ingest">
+    <div class="line"><div><h1>Organise footage</h1><p class="hint">Review the proposed folders first. Originals stay in place.</p></div><button class="link" id="example">Try sample list</button></div>
+    <div class="picker" id="picker">
+      <svg class="icon"><use href="#i-folder"/></svg>
+      <div><h2 id="summary">Choose a camera card or project folder</h2><p id="sizeInfo" class="hint">Includes subfolders. Every file is classified locally.</p></div>
+      <div class="actions"><button class="quiet" id="chooseFiles">Select files</button><button class="primary" id="chooseFolder">Select folder</button></div>
+    </div>
+    <input type="file" id="folderInput" webkitdirectory multiple hidden><input type="file" id="filesInput" multiple hidden>
+    <div id="results" hidden>
+      <div class="line options"><label><input type="checkbox" id="keep" checked> Keep original subfolders inside bins</label><input type="search" id="search" placeholder="Filter filenames or bins" aria-label="Filter preview"></div>
+      <div id="binSummary"></div>
+      <div class="tableWrap"><table><thead><tr><th>Source</th><th>Proposed destination</th><th>Size</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="line pager"><small id="shown"></small><div><button id="prev" class="link">Previous</button><button id="next" class="link">Next</button></div></div>
+      <div class="line finish"><p class="hint" id="copyHint"></p><div class="actions"><button id="csv">Save CSV</button><button id="pack">Save ZIP</button><button id="copy" class="primary">Copy to folder</button></div></div>
+    </div>
+  </div>
+  <p class="hint">Camera labels come from filenames and folder names. Keep a complete card backup for spanned clips, camera metadata and project relinking.</p>
+</section>
+<footer><span>STANZ VISUALS &nbsp; / &nbsp; EDIT KIT &nbsp; 1.0</span><span>Made for music video editors</span></footer>
+</main>
+<input id="media" type="file" accept="video/*,image/*" hidden>
+<dialog id="guide">
+  <div class="line"><h1>Quick guide</h1><button id="close" class="flat" aria-label="Close">×</button></div>
+  <h2>01 &nbsp; Organise a shoot</h2>
+  <p>Select a folder, review the destinations and save the CSV. Copy to a separate destination with enough space. The ZIP option is for small batches up to 500 MB. Keep your camera card backup intact.</p>
+  <h2>02 &nbsp; Bridge a cut</h2>
+  <p>Pick two trimmed videos or stills and choose an effect. A supplies its final frames, B supplies its first. For a 25-frame transition, overlap the two sources by 25 frames and place the exported video over that overlap. Keep your master audio on its own track.</p>
+  <h2>03 &nbsp; Add an overlay</h2>
+  <p>Choose an effect, tint and frame count. Change the preview background to judge contrast. Only the effect exports. Put the MOV above the picture on V2 with the blend mode set to Normal.</p>
+  <h2>Playback and output</h2>
+  <p>Space plays or pauses. Arrow keys step one frame outside controls. The preview can skip frames on slower machines. Export renders each frame. Use a short H.264 MP4 proxy if a camera codec will not open.</p>
+  <p>For the PNG option, extract the ZIP and select the first numbered file in Premiere with Image Sequence enabled. Match the footage rate to the chosen fps. All files stay on the device.</p>
+</dialog>
+<dialog id="busy"><h2 id="taskTitle"></h2><progress id="meter" max="100" value="0"></progress><p id="detail"></p><button id="stop">Cancel</button></dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>
